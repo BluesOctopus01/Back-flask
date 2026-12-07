@@ -1,170 +1,104 @@
-# Balto 🎓
+# Balto API
 
-Balto est une application de **Learning Card** développée en **Flask**.  
-Ce projet constitue la partie **Back-End** réalisée dans le cadre de ma formation chez **Technofutur**.  
-L’objectif est de fournir une API REST permettant de gérer des utilisateurs, des decks de cartes, des tags, ainsi que des sessions d’apprentissage avec statistiques.
+**A REST API for a flashcard learning platform.**
 
----
+![Python](https://img.shields.io/badge/Python-3.11-3776AB?logo=python&logoColor=white)
+![Flask](https://img.shields.io/badge/Flask-3.0-000000?logo=flask&logoColor=white)
+![SQLAlchemy](https://img.shields.io/badge/SQLAlchemy-2.0-D71F00)
+![Tests](https://img.shields.io/badge/Tests-pytest-0A9EDC)
 
-## 🚀 Fonctionnalités principales
+Built during my full-stack development training at Technofutur TIC, Balto is the backend of a learning application that lets users organise flashcards, practise and track their progress.
 
-- **Gestion des utilisateurs**
-  - CRUD complet (création, lecture, mise à jour, suppression)
-  - Authentification par JWT
-  - Rôles : `user` et `admin` (le premier utilisateur créé est admin)
-  - Soft delete (désactivation) et hard delete (suppression définitive)
+## Features
 
-- **Gestion des decks**
-  - Création, mise à jour et suppression
-  - Association de tags
-  - Accès public/privé via `access_key`
+| Area | Capabilities |
+| --- | --- |
+| Authentication | Registration, JWT login, user/admin roles |
+| Users | Profile management, password changes, soft and hard deletion |
+| Decks | CRUD, tags, public/private access |
+| Cards | Question/answer, multiple choice, gap-fill and image cards |
+| Learning sessions | Random card selection, answers, pause, history and statistics |
+| Administration | User, deck, tag and session management |
 
-- **Gestion des cartes**
-  - Types disponibles :
-    - `QA` : Question / Réponse
-    - `QCM` : Question à choix multiple (3 à 6 réponses possibles)
-    - `Gapfill` : Texte à trou
-    - `IMG` : Question avec image
-  - CRUD complet par deck
-  - Suppression par utilisateur ou admin
+## Architecture
 
-- **Gestion des tags**
-  - Création, mise à jour et suppression (admin uniquement)
-  - Consultation publique
-
-- **Sessions d’apprentissage**
-  - Création de session (user + deck)
-  - Tirage de cartes aléatoires
-  - Réponse aux cartes
-  - Historique des sessions par utilisateur
-  - Statistiques liées aux sessions
-  - Gestion par admin (liste complète)
-
----
-
-## 📂 Structure du projet
-
-   ```bash
-app/
-│── configs/ #pour instancier les test dans une db fictive
-│── controllers/ # Renvoie des HTTPS STATUS
-│── DTO/ # Vérification des données fournis (card,deck,tag,user)
-│── models/ # Modèles de données (SQLAlchemy)
-│── routes/ #route (card,deck,session,tag,user)
-│── services/ # Logique métier(card,deck,session,tag,user)
-│── tests/ # test unitaires(init,deck,user)
-│── utils/ # JWT,data_utils,verify_utils
-── main.py # Initialisation de l'application Flask
-
+```mermaid
+flowchart LR
+    Client["HTTP client"] --> Routes["Flask blueprints"]
+    Routes --> Controllers
+    Controllers --> Services["Business services"]
+    Services --> Models["SQLAlchemy models"]
+    Models --> DB[("SQLite / PostgreSQL")]
 ```
 
----
+The application uses a Flask application factory, modular routes, DTOs, services, ORM models and database migrations.
 
-## 🔑 Routes principales
+```text
+app/
+├── configs/       # Application and test configuration
+├── controllers/   # HTTP responses
+├── DTO/           # Input validation
+├── models/        # Database models
+├── routes/        # Flask blueprints
+├── services/      # Business logic
+├── tests/         # User and deck tests
+└── utils/         # Authentication and shared helpers
+migrations/        # Database schema migrations
+main.py            # Application entry point
+```
 
-### 👤 Utilisateurs (`/users`)
+## Getting started
 
-- `POST /users/register` → Créer un utilisateur
-- `POST /users/login` → Connexion
-- `GET /users/profiles/<id>` → Récupérer un profil
-- `GET /users/admin` → Liste des utilisateurs (admin)
-- `PUT /users/update` → Mettre à jour son profil
-- `PATCH /users/update/password` → Modifier son mot de passe
-- `PATCH /users/delete` → Soft delete (user)
-- `DELETE /users/delete/<id>` → Hard delete (admin)
+Requirements: Python 3.11, pip and Git. PostgreSQL is optional; the example configuration uses SQLite. Installing psycopg2 may require PostgreSQL development libraries and a C compiler.
 
-### 🏷️ Tags (`/tags`)
+```bash
+git clone https://github.com/BluesOctopus01/Back-flask.git
+cd Back-flask
+python -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+cp .env.example .env
+```
 
-- `POST /tags/` → Créer un tag (admin)
-- `GET /tags/` → Liste des tags
-- `GET /tags/<id>` → Récupérer un tag
-- `PATCH /tags/<id>` → Modifier un tag (admin)
-- `DELETE /tags/<id>` → Supprimer un tag (admin)
+On Windows PowerShell, activate with `.venv\Scripts\Activate.ps1` and copy the configuration with `Copy-Item .env.example .env`.
 
-### 📚 Decks (`/decks`)
+Generate a local secret with `python -c "import secrets; print(secrets.token_hex(32))"` and place it in `.env`. Then run:
 
-- `POST /decks/create` → Créer un deck
-- `GET /decks/` → Liste des decks d’un utilisateur
-- `GET /decks/<id>` → Récupérer un deck
-- `PATCH /decks/<id>` → Modifier un deck
-- `DELETE /decks/<id>` → Supprimer un deck
-- `GET /decks/admin` → Liste des decks (admin)
-- `DELETE /decks/admin/<id>` → Supprimer un deck (admin)
+```bash
+python -m flask --app main db upgrade
+python main.py
+```
 
-### 🃏 Cartes (`/decks/<deck_id>/cards`)
+The development server is available at http://127.0.0.1:5000.
 
-- `POST /decks/<deck_id>/cards` → Créer une carte
-- `GET /decks/<deck_id>/cards` → Liste des cartes d’un deck
-- `GET /decks/<deck_id>/cards/<card_id>` → Récupérer une carte
-- `PATCH /decks/<deck_id>/cards/<card_id>` → Modifier une carte
-- `DELETE /decks/<deck_id>/cards/<card_id>` → Supprimer une carte
-- `GET /cards/` → Liste de toutes les cartes (admin)
+## API overview
 
-### 🎯 Sessions (`/sessions`)
+| Method | Endpoint | Purpose |
+| --- | --- | --- |
+| POST | /users/register | Register |
+| POST | /users/login | Obtain JWT |
+| GET | /users/profiles/<id> | View profile |
+| POST | /decks/create | Create a deck |
+| GET | /decks/ | List decks |
+| POST | /decks/<deck_id>/cards | Create a card |
+| GET | /tags/ | List tags |
+| POST | /sessions/decks/<deck_id> | Start a session |
+| GET | /sessions/user/history | View learning history |
 
-- `POST /sessions/decks/<deck_id>` → Créer une session
-- `GET /sessions/` → Rejoindre une session active
-- `GET /sessions/<id>` → Rejoindre une session par ID
-- `GET /sessions/user/history` → Historique des sessions d’un utilisateur
-- `GET /sessions/<id>/draw-card` → Tirer une carte
-- `PATCH /sessions/<id>` → Mettre en pause une session
-- `PATCH /sessions/<id>/cards/<card_id>/answer` → Répondre à une carte
-- `DELETE /sessions/<id>` → Terminer une session
-- `GET /sessions/admin` → Liste des sessions (admin)
+Protected operations require authentication. Additional routes are defined in [app/routes](app/routes).
 
----
+## Testing
 
-## 🛠️ Technologies utilisées
+```bash
+python -m pytest -v
+```
 
-- **Flask** (framework web Python)
-- **SQLAlchemy** (ORM)
-- **JWT** (authentification sécurisée)
-- **Blueprints** (modularisation des routes)
-- **Python 3.10+**
+The existing tests cover users and decks using an isolated in-memory SQLite database. A GitHub Actions workflow is also present under [.github/workflows](.github/workflows).
 
----
+## Project status
 
-## ▶️ Installation & lancement
+Training project, not a production deployment. Further improvements include broader test coverage, consistent validation and error handling, authentication hardening (including first-user admin provisioning), and API documentation. The development server and default configuration must not be used in production.
 
-Pour installer et lancer le projet **Balto**, suivez les étapes ci-dessous :
+## Author
 
-1. **Cloner le projet**
-
-   ```bash
-   git clone https://github.com/ton-compte/balto.git
-   cd balto
-   ```
-
-2. **Créer un environnement virtuel**
-
-    ```bash
-    python -m venv venv
-    venv\Scripts\activate #Windows
-    ```
-
-3. **Installer les dépendances**
-
-    ```bash
-    pip install -r requirements.txt
-    ```
-
-4. **Configurer les variables d’environnement**
-
-    Créez un fichier .env à la racine du projet (non inclus dans Git) avec vos paramètres :
-
-    ```bash
-    SECRET_KEY=secret_key
-    DATABASE_URL=postgresql://user:password@localhost:5432/balto 
-    ```
-
-5. **Démarrer le serveur**
-
-    ```bash
-    python main.py
-    ```
-
----
-
-## 💹 Point d'amélioration
-
-- Utiliser des middlewear pour éviter les répétitions inutiles de codes
+[Thomas Métens](https://github.com/BluesOctopus01) — junior full-stack developer, backend focus.
