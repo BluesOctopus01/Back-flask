@@ -359,12 +359,16 @@ def test_hard_delete_user(client):
     # récupération du token de connection
     token = response_loading.get_json()["token"]
     headers_delete = {"Authorization": f"Bearer {token}"}
-    # Vérification is deleted
-    response_self_delete = client.delete("/users/delete/1", headers=headers_delete)
+    # Delete the registered user through the actual admin endpoint.
+    user_id = response_creation.get_json()["id"]
+    response_self_delete = client.delete(
+        f"/users/admin/delete/{user_id}", headers=headers_delete
+    )
     assert response_self_delete.status_code == 200
+    assert response_self_delete.get_json()["message"] == "user deleted"
 
-    # Verification du get pour voir si l'user n'existe plus
-    response_get_user = client.get(f"users/profiles/1")
+    # Verify that the user no longer exists.
+    response_get_user = client.get(f"/users/profiles/{user_id}")
     assert response_get_user.status_code == 404
 
 
